@@ -1,4 +1,4 @@
-//! Graceful shutdown of AI-agent processes (claude, codex, omp, cursor,
+//! Graceful shutdown of AI-agent processes (claude, codex, agy, omp, cursor,
 //! opencode, aider) running inside panes.
 //!
 //! Request a normal exit before saving scrollback so the conversation ID is
@@ -29,6 +29,7 @@ fn is_agent_exe_name(name: &str) -> bool {
     let lower = name.to_lowercase();
     lower.contains("claude")
         || lower == "codex"
+        || lower == "agy"
         || lower == "omp"
         || lower.contains("cursor")
         || lower == "opencode"
@@ -339,6 +340,12 @@ mod test {
     }
 
     #[test]
+    fn recognizes_agy_as_an_agent_process() {
+        assert!(is_agent_exe_name("agy"));
+        assert!(!is_agent_exe_name("shagy"));
+    }
+
+    #[test]
     fn codex_launcher_uses_keyboard_exit_without_signaling_its_backend() {
         let backend = process(3, "codex", &["app-server"], vec![]);
         let tui = process(2, "codex", &["resume", "session-id"], vec![backend]);
@@ -361,6 +368,7 @@ mod test {
             ("codex", vec!["app-server"]),
             ("codex", vec!["mcp-server"]),
             ("claude", vec![]),
+            ("agy", vec![]),
             ("omp", vec![]),
         ] {
             let info = process(2, exe, &args, vec![]);

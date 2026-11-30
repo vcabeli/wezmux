@@ -816,7 +816,7 @@ pub fn derive_command_from_key_assignment(action: &KeyAssignment) -> Option<Comm
         },
         ResumeAgents => CommandDef {
             brief: "Resume Agent Sessions".into(),
-            doc: "Re-runs the Claude Code and Codex resume commands left in \
+            doc: "Re-runs the Claude Code, Codex, and Antigravity resume commands left in \
                   panes after a restart, with extra flags you choose"
                 .into(),
             keys: vec![],

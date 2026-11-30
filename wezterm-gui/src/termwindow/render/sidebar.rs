@@ -184,6 +184,7 @@ fn agent_type_icon(agent_type: AgentType) -> &'static str {
     match agent_type {
         AgentType::ClaudeCode => "\u{2733}", // ✳ eight spoked asterisk (matches Claude Code's own tab icon)
         AgentType::Codex => "\u{2731}",      // ✱ heavy asterisk
+        AgentType::Antigravity => "\u{2726}", // ✦ four pointed star
         AgentType::Omp => "\u{03C0}",        // π for Oh My Pi
         AgentType::Cursor => "\u{2731}",     // ✱ heavy asterisk
         AgentType::Aider => "\u{2731}",      // ✱ heavy asterisk
@@ -193,15 +194,16 @@ fn agent_type_icon(agent_type: AgentType) -> &'static str {
 
 /// Title text for a card whose active pane runs an agent.
 ///
-/// Codex supplies its generated conversation title through OSC 7777; its tab
-/// title is unrelated and must not leak into the card heading. Other agents
-/// use a short generated terminal title when available. Falls back to the
-/// agent display name when the relevant title is missing or generic.
+/// Codex and Antigravity supply their generated conversation title through
+/// OSC 7777; their tab title is unrelated and must not leak into the card
+/// heading. Other agents use a short generated terminal title when available.
+/// Falls back to the agent display name when the relevant title is missing or
+/// generic.
 fn agent_card_title<'a>(
     entry: &'a WorkspaceEntry,
     agent: &'a crate::termwindow::sidebar::AgentInfo,
 ) -> &'a str {
-    if matches!(agent.agent_type, AgentType::Codex) {
+    if matches!(agent.agent_type, AgentType::Codex | AgentType::Antigravity) {
         return agent
             .conversation_title
             .as_deref()
@@ -284,7 +286,10 @@ fn agent_card_heading(
 
 fn uses_sidebar_spinner(agent: &crate::termwindow::sidebar::AgentInfo) -> bool {
     agent.status == AgentStatus::Working
-        && matches!(agent.agent_type, AgentType::ClaudeCode | AgentType::Codex)
+        && matches!(
+            agent.agent_type,
+            AgentType::ClaudeCode | AgentType::Codex | AgentType::Antigravity
+        )
 }
 
 /// Returns a nerd font icon for common foreground processes.
@@ -1664,7 +1669,11 @@ mod test {
 
     #[test]
     fn working_codex_and_claude_headings_animate() {
-        for agent_type in [AgentType::Codex, AgentType::ClaudeCode] {
+        for agent_type in [
+            AgentType::Codex,
+            AgentType::ClaudeCode,
+            AgentType::Antigravity,
+        ] {
             let mut entry = agent_entry("✳ Fix session restore", Some("node"));
             let agent = entry.agent.as_mut().unwrap();
             agent.agent_type = agent_type;
@@ -1780,5 +1789,25 @@ mod test {
     #[test]
     fn omp_uses_pi_agent_icon() {
         assert_eq!(agent_type_icon(AgentType::Omp), "\u{03C0}");
+    }
+
+    #[test]
+    fn antigravity_card_title_uses_conversation_title_or_fallback() {
+        let mut entry = agent_entry("agy — wezmux", Some("agy"));
+        let agent = entry.agent.as_mut().unwrap();
+        agent.agent_type = AgentType::Antigravity;
+        agent.display_name = "Antigravity".to_string();
+
+        assert_eq!(
+            agent_card_heading(&entry, entry.agent.as_ref().unwrap(), 0),
+            "\u{2726} Antigravity"
+        );
+
+        entry.agent.as_mut().unwrap().conversation_title =
+            Some("Antigravity Workspace Previews".to_string());
+        assert_eq!(
+            agent_card_heading(&entry, entry.agent.as_ref().unwrap(), 0),
+            "Antigravity Workspace Previews"
+        );
     }
 }

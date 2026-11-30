@@ -538,7 +538,7 @@ pub enum KeyAssignment {
     ToggleFullScreen,
     ToggleSidebar,
     JumpToUnreadNotification,
-    /// Re-run the resume command Claude Code / Codex printed on quit, in
+    /// Re-run the resume command Claude Code / Codex / Antigravity printed on quit, in
     /// every pane that is back at its shell with one.
     ResumeAgents,
     PromptNewWorkspace,
