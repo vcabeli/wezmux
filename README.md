@@ -21,6 +21,8 @@ Because cmux was disappointing (and I don't need a browser in my terminal) and I
 - Agent status line (via OSC 7777)
 - Unread notification badges
 
+**Workspace groups:** gather workspaces under a named, collapsible header with its own color, for example the worktrees of one project. A collapsed group still shows how many of its agents are working or need input ([details](docs/sidebar.md#groups)).
+
 **Notification tracking** (on top of WezTerm's existing OSC 9 toasts):
 - Blue ring on panes with unread notifications
 - Unread badge counts in the sidebar
@@ -32,8 +34,11 @@ Because cmux was disappointing (and I don't need a browser in my terminal) and I
 - **Codex** — run `make install-codex-hooks` to set up hooks in `~/.codex/hooks.json`
 - **Antigravity (`agy`)** — run `make install-agy-hooks` to set up hooks in `~/.gemini/config/hooks.json`
 - Status, tool activity, input/approval waits, and output previews shown in the sidebar
+- **Resume agents** (command palette, or ↻ in the sidebar toolbar) re-runs the resume command that Claude Code, Codex or Antigravity left in each restored pane
 
-**Inline diagrams:** Mermaid that agents print between `<wezmux_diagram>` tags is drawn in place by the GPU renderer, in the terminal's own font and colors ([details](docs/inline-diagrams.md)). LaTeX math between `$…$` and `$$…$$` is drawn the same way ([details](docs/inline-math.md)).
+**Inline diagrams:** Mermaid that agents print between `<wezmux_diagram>` tags is drawn in place by the GPU renderer, in the terminal's own font and colors ([details](docs/inline-diagrams.md)).
+
+**Inline math:** LaTeX between `$…$` and `$$…$$` is drawn the same way, on the text baseline or as a display block ([details](docs/inline-math.md)).
 
 **OSC 7777 agent status protocol** for structured status reporting:
 ```
@@ -56,6 +61,12 @@ Because cmux was disappointing (and I don't need a browser in my terminal) and I
 | `Option+Shift+1..9` | Switch to workspace `1`–`9`, creating it if needed |
 | `Option+Shift+0` | Fuzzy-find a workspace |
 | `Option+U` | Jump to last unread notification |
+| `Cmd+Shift+N` | New workspace, outside any group |
+| `Option+Cmd+N` | New workspace in the current group |
+| `Cmd+Shift+G` | Move the current workspace to a group |
+| `Option+Cmd+G` | Take the current workspace out of its group |
+| `Option+Cmd+R` | Rename the current group |
+| `Option+Cmd+E` | Collapse or expand the current group |
 
 ## Install
 
@@ -107,6 +118,11 @@ To set up Codex integration (merges hooks into `~/.codex/hooks.json`):
 make install-codex-hooks
 ```
 
+To set up Antigravity integration (merges hooks into `~/.gemini/config/hooks.json`):
+```bash
+make install-agy-hooks
+```
+
 To install to a custom location:
 ```bash
 APP_DIR=~/Applications/Wezmux.app make install
@@ -141,8 +157,10 @@ end)
 
 ## Documentation
 
-- [Sidebar](docs/sidebar.md) — what each card shows, interactions, and configuration
-- [Agent Integration](docs/agent-integration.md) — Claude Code, Codex, and custom agent hooks
+- [Sidebar](docs/sidebar.md) — what each card shows, groups, interactions, and configuration
+- [Agent Integration](docs/agent-integration.md) — Claude Code, Codex, Antigravity, Oh My Pi, and custom agent hooks
+- [Inline Diagrams](docs/inline-diagrams.md) — Mermaid drawn in place of its source
+- [Inline Math](docs/inline-math.md) — LaTeX drawn in place of its source
 - [OSC 7777 Protocol](docs/osc7777.md) — structured agent status escape sequence reference
 - [Notifications](docs/notifications.md) — notification lifecycle and visual indicators
 - [Configuration](docs/config.md) — Lua config reference (sidebar colors, keyboard shortcuts)
