@@ -1,6 +1,6 @@
 # Agent Integration
 
-Wezmux detects AI coding agents running in your terminal and shows their status on the [sidebar](sidebar.md). It works with Claude Code, Oh My Pi, Codex, Cursor, Aider, and OpenCode.
+Wezmux detects AI coding agents running in your terminal and shows their status on the [sidebar](sidebar.md). It works with Claude Code, Antigravity (`agy`), Oh My Pi, Codex, Cursor, Aider, and OpenCode.
 
 ## How agent detection works
 
@@ -17,6 +17,7 @@ If the agent process exits, the status is cleared after a short grace period.
 | Agent | Detection | Structured status (OSC 7777) | Hooks provided |
 |-------|-----------|------------------------------|----------------|
 | **Claude Code** | `claude` in process name | Yes, via hooks | `bin/hooks/on-*.sh` |
+| **Antigravity (`agy`)** | `agy` process name | Yes, via hooks | `bin/hooks/agy/on-*.sh` |
 | **Oh My Pi** | `omp` process name | Yes, via extension | `bin/hooks/omp/wezmux.js` |
 | **Codex** | `codex` in process name | Yes, via hooks | `bin/hooks/codex/on-*.sh` |
 | **Cursor** | `cursor` in process name | Fallback to OSC 9 | -- |
@@ -93,6 +94,27 @@ Another session-start hook tells Codex it can draw
 [inline diagrams](inline-diagrams.md) and [math](inline-math.md), using the
 hook's `additionalContext`. Set `WEZMUX_DIAGRAMS=0` or `WEZMUX_MATH=0` to leave
 either part out.
+
+## Installing Antigravity (`agy`) hooks
+
+Antigravity CLI integration uses the scripts in `bin/hooks/agy/`. Install them
+after installing Wezmux:
+
+```bash
+make install-agy-hooks
+```
+
+The installer merges a `wezmux` entry into `~/.gemini/config/hooks.json`,
+preserves unrelated hooks, and can be run again safely after upgrades.
+
+The hooks report working/idle/needs-input status (`PreInvocation`, `Stop`, and
+`PreToolUse` on `ask_question`), tool activity (`PostToolUse`), response
+previews from the conversation transcript, conversation titles from
+`~/.gemini/antigravity-cli/conversation_summaries.db` (falling back to the
+prompt), and OSC 9 notifications. `SessionStart` also injects the
+[inline diagrams](inline-diagrams.md) and [math](inline-math.md) prompt when
+running inside Wezmux (`WEZMUX=1`); set `WEZMUX_DIAGRAMS=0` or `WEZMUX_MATH=0`
+to leave either part out.
 
 ## Writing hooks for other agents
 

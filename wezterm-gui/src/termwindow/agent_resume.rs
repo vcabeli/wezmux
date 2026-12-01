@@ -1,13 +1,14 @@
-//! Resume the Claude Code and Codex sessions that were running when Wezmux
-//! quit.
+//! Resume the Claude Code, Codex, and Antigravity sessions that were running
+//! when Wezmux quit.
 //!
 //! On quit, `mux::quit_hooks` asks each agent to exit so it prints its
 //! resume command ("Resume this session with: claude --resume <id>",
-//! "To continue this session, run codex resume <id>"), and the session saves
-//! that into the pane's scrollback.  After a restart, each such pane is back
-//! at its shell with that command as the last thing it printed.  This finds
-//! those panes, asks for extra flags once per agent and types the command,
-//! with the flags, into each pane's shell.
+//! "To continue this session, run codex resume <id>",
+//! "Resume with -c (or command below): agy --conversation=<id>"), and the
+//! session saves that into the pane's scrollback.  After a restart, each such
+//! pane is back at its shell with that command as the last thing it printed.
+//! This finds those panes, asks for extra flags once per agent and types the
+//! command, with the flags, into each pane's shell.
 
 use crate::scripting::guiwin::GuiWin;
 use crate::termwindow::TermWindow;
@@ -32,6 +33,7 @@ const SHELLS: &[&str] = &[
 pub enum ResumeAgent {
     Claude,
     Codex,
+    Antigravity,
 }
 
 impl ResumeAgent {
@@ -39,6 +41,7 @@ impl ResumeAgent {
         match self {
             Self::Claude => "Claude Code",
             Self::Codex => "Codex",
+            Self::Antigravity => "Antigravity",
         }
     }
 }
@@ -82,6 +85,17 @@ fn resume_command_at(lines: &[&str], i: usize) -> Option<ResumeCommand> {
         });
     }
 
+    // Antigravity: "Resume with -c (or command below):" then "agy --conversation=<id>"
+    if previous.starts_with("Resume with -c")
+        && line.starts_with("agy ")
+        && (line.contains("--conversation") || line.contains("--resume"))
+    {
+        return Some(ResumeCommand {
+            agent: ResumeAgent::Antigravity,
+            command: line.to_string(),
+        });
+    }
+
     // Codex: "To continue this session, run:" then "codex resume <id>", or
     // both on one line in older versions.
     const CODEX_LEAD: &str = "To continue this session, run";
@@ -115,6 +129,8 @@ struct ResumeFlags {
     claude: String,
     #[serde(default)]
     codex: String,
+    #[serde(default)]
+    agy: String,
 }
 
 impl ResumeFlags {
@@ -148,6 +164,7 @@ impl ResumeFlags {
         match agent {
             ResumeAgent::Claude => &self.claude,
             ResumeAgent::Codex => &self.codex,
+            ResumeAgent::Antigravity => &self.agy,
         }
     }
 
@@ -155,6 +172,7 @@ impl ResumeFlags {
         match agent {
             ResumeAgent::Claude => self.claude = flags,
             ResumeAgent::Codex => self.codex = flags,
+            ResumeAgent::Antigravity => self.agy = flags,
         }
     }
 }
@@ -234,7 +252,7 @@ impl TermWindow {
         if panes.is_empty() {
             wezterm_toast_notification::persistent_toast_notification(
                 "Resume Agents",
-                "No pane is back at its shell with a Claude Code or Codex resume command.",
+                "No pane is back at its shell with a Claude Code, Codex, or Antigravity resume command.",
             );
             return;
         }
@@ -246,7 +264,8 @@ impl TermWindow {
     fn prompt_resume_flags(&mut self, panes: Vec<ResumablePane>, agent: ResumeAgent) {
         let next = match agent {
             ResumeAgent::Claude => Some(ResumeAgent::Codex),
-            ResumeAgent::Codex => None,
+            ResumeAgent::Codex => Some(ResumeAgent::Antigravity),
+            ResumeAgent::Antigravity => None,
         };
         let (mine, rest): (Vec<_>, Vec<_>) =
             panes.into_iter().partition(|p| p.resume.agent == agent);
@@ -339,6 +358,27 @@ mod tests {
             agent: ResumeAgent::Codex,
             command: cmd.to_string(),
         })
+    }
+
+    fn agy(cmd: &str) -> Option<ResumeCommand> {
+        Some(ResumeCommand {
+            agent: ResumeAgent::Antigravity,
+            command: cmd.to_string(),
+        })
+    }
+
+    #[test]
+    fn finds_antigravity_resume_followed_by_prompts() {
+        let lines = [
+            "Resume with -c (or command below):",
+            "agy --conversation=83f12fcb-0bcf-4cfd-bf51-98b29d257a7b",
+            "",
+            "➜  repo git:(main) ✗",
+        ];
+        assert_eq!(
+            trailing_resume_command(&lines),
+            agy("agy --conversation=83f12fcb-0bcf-4cfd-bf51-98b29d257a7b")
+        );
     }
 
     #[test]

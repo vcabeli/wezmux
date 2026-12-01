@@ -226,6 +226,7 @@ pub struct WorkspacePullRequest {
 pub enum AgentType {
     ClaudeCode,
     Codex,
+    Antigravity,
     Omp,
     Cursor,
     OpenCode,
@@ -1426,6 +1427,9 @@ where
         if lower == "codex" {
             return Some(AgentType::Codex);
         }
+        if lower == "agy" {
+            return Some(AgentType::Antigravity);
+        }
         if lower == "omp" {
             return Some(AgentType::Omp);
         }
@@ -1446,6 +1450,7 @@ fn agent_type_display_name(agent_type: AgentType) -> String {
     match agent_type {
         AgentType::ClaudeCode => "Claude Code".to_string(),
         AgentType::Codex => "Codex".to_string(),
+        AgentType::Antigravity => "Antigravity".to_string(),
         AgentType::Omp => "Oh My Pi".to_string(),
         AgentType::Cursor => "Cursor".to_string(),
         AgentType::OpenCode => "OpenCode".to_string(),
@@ -2135,5 +2140,14 @@ n*:3000\n";
     fn detects_omp_as_an_agent_process() {
         assert_eq!(detect_agent_type_from_names(["omp"]), Some(AgentType::Omp));
         assert_eq!(detect_agent_type_from_names(["romp"]), None);
+    }
+
+    #[test]
+    fn detects_agy_as_antigravity_agent_process() {
+        assert_eq!(
+            detect_agent_type_from_names(["agy"]),
+            Some(AgentType::Antigravity)
+        );
+        assert_eq!(detect_agent_type_from_names(["shagy"]), None);
     }
 }
